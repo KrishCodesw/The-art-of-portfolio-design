@@ -1,41 +1,109 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "./ThemeProvider";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { motion, MotionConfig } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import { SiGithub } from "react-icons/si";
+import { useTheme } from "./ThemeProvider";
+
+type Theme = "light" | "dark";
+
+type Project = {
+  title: string;
+  description: string;
+  image: string;
+  imagePosition?: string;
+  tags: string[];
+  links: {
+    live?: string;
+    repo?: string;
+  };
+};
 
 // --- Data Objects ---
-const mainProjects = [
+const projects: Project[] = [
+  {
+    title: "RecoveryGuard",
+    description:
+      "A read-only research prototype for Apache Kafka that separates “the cluster is back” from “the data is intact” — turning metadata snapshots into evidence-backed, deterministic verdicts.",
+    image: "/recoveryguard-poster-detected@2x.png",
+    tags: ["Java", "Apache Kafka", "SQLite"],
+    links: {
+      repo: "https://github.com/KrishCodesw/recoveryguard",
+    },
+  },
+  {
+    title: "Agent Hub",
+    description:
+      "A self-hosted operations layer for coding agents: one dashboard to run tasks, talk by voice, replay events, and approve risky tool calls across Claude Code, OpenCode and any MCP-speaking agent.",
+    image: "/agenthub.png",
+    tags: ["TypeScript", "MCP", "LiveKit"],
+    links: {
+      repo: "https://github.com/KrishCodesw/agent-f",
+    },
+  },
+  {
+    title: "IMD-MWO Duty Roster",
+    description:
+      "A proposal-first duty roster for MWO Mumbai that replaces manual Excel sheets — leave, attendance, cover/swap ledgers and audit-ready exports. A three-person build; I own the API and data layer.",
+    image: "/imd.png",
+    tags: ["Next.js", "Fastify", "PostgreSQL"],
+    links: {
+      repo: "https://github.com/KrishCodesw/imd-mwo",
+    },
+  },
+  {
+    title: "Campus Lost & Found",
+    description:
+      "A campus lost-and-found platform where students report items and submit proof-backed claims, while admins verify ownership, manage desk inventory and export records. Built on React and Spring Boot with JWT + Google OAuth.",
+    image: "/lostandfound.png",
+    tags: ["React", "Spring Boot", "MySQL"],
+    links: {
+      repo: "https://github.com/KrishCodesw/LostNFound_System",
+    },
+  },
   {
     title: "TCET's Research Culture Development Cell",
     description:
       "Managing 2,000+ student projects & publications annually, from assignment to public showcase - without the operational overhead. One platform that brings structure, visibility, and accountability to the entire academic project lifecycle.",
-    link: "https://showcase.tcetcercd.in/analytics",
     image: "/tcetcoe.png",
+    tags: ["Research Ops", "Analytics"],
+    links: {
+      live: "https://showcase.tcetcercd.in/analytics",
+    },
   },
   {
     title: "JanSamvaad",
     description:
       "Report, track, and resolve your city's problems. The app uniting citizens for action.",
-    link: "https://jansamwaad.vercel.app/",
     image: "/jansamvaad.png",
+    tags: ["Civic Tech", "TypeScript"],
+    links: {
+      live: "https://jansamwaad.vercel.app/",
+      repo: "https://github.com/KrishCodesw/JanSamwaad",
+    },
   },
   {
-    title: "getSQL- currently inactive due to expired keys",
+    title: "getSQL",
     description:
-      "The schema-aware SQL agent. Generate queries, visualize relationships, and export production-ready ER diagrams instantly.",
-    link: "https://getsql.vercel.app/",
+      "The schema-aware SQL agent: generate queries, visualise relationships and export production-ready ER diagrams. Currently inactive while its demo keys are renewed.",
     image: "/getsql.png",
+    // Keep the headline in frame; the source screenshot is wider than 16:9.
+    imagePosition: "20% top",
+    tags: ["AI Agent", "SQL"],
+    links: {
+      live: "https://getsql.vercel.app/",
+    },
   },
   {
     title: "Solana Nexus",
     description:
-      "Solana Nexus is a high-performance web dashboard that modernizes token lifecycle management for the Solana Token-2022 era. By replacing fragmented command-line tools with an intuitive, caching-optimized interface, it empowers developers to track, mint, and distribute digital assets with enterprise-grade efficiency.",
-    link: "https://solananexus.vercel.app/",
+      "A high-performance dashboard for the Solana Token-2022 era, replacing fragmented CLI tooling with a caching-optimised workspace to track, mint and distribute digital assets.",
     image: "/solananexus.png",
+    tags: ["Solana", "Token-2022"],
+    links: {
+      live: "https://solananexus.vercel.app/",
+    },
   },
 ];
 
@@ -51,234 +119,273 @@ const otherProjects = [
 ];
 
 // --- Sub-components ---
-const ProjectCard = ({ project, theme, index }: any) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-  const textRef = useRef<HTMLParagraphElement>(null);
+const IMAGE_SIZES =
+  "(min-width: 1024px) 436px, (min-width: 640px) calc(50vw - 3rem), calc(100vw - 2rem)";
 
-  useEffect(() => {
-    const checkOverflow = () => {
-      if (textRef.current) {
-        const el = textRef.current;
-        const originalDisplay = el.style.display;
-        const originalWebkitLineClamp = el.style.webkitLineClamp;
-        const originalWebkitBoxOrient = el.style.webkitBoxOrient;
-        const originalOverflow = el.style.overflow;
+type ProjectCardProps = {
+  project: Project;
+  theme: Theme;
+  index: number;
+};
 
-        el.style.display = "-webkit-box";
-        el.style.webkitLineClamp = "2"; // 2 lines for better resting readability
-        el.style.webkitBoxOrient = "vertical";
-        el.style.overflow = "hidden";
+const ProjectCard = ({ project, theme, index }: ProjectCardProps) => {
+  const primaryHref = project.links.live ?? project.links.repo;
+  if (!primaryHref) return null;
 
-        const overflowing = el.scrollHeight > el.clientHeight;
-
-        el.style.display = originalDisplay;
-        el.style.webkitLineClamp = originalWebkitLineClamp;
-        el.style.webkitBoxOrient = originalWebkitBoxOrient;
-        el.style.overflow = originalOverflow;
-
-        // Force overflow true if description is long, ensures "Read more" appears reliably
-        setIsOverflowing(overflowing || project.description.length > 80);
-      }
-    };
-
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-    return () => window.removeEventListener("resize", checkOverflow);
-  }, [project.description]);
+  const isDark = theme === "dark";
+  const focusOutline = isDark
+    ? "focus-visible:outline-gray-300"
+    : "focus-visible:outline-gray-700";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
+    <motion.article
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.6, delay: index * 0.1, ease: "easeOut" }}
-      className="flex flex-col group w-full"
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{
+        duration: 0.5,
+        delay: (index % 2) * 0.06,
+        ease: [0.23, 1, 0.32, 1],
+      }}
+      className="group flex h-full w-full flex-col"
     >
-      {/* Restored Original Open Structure with Enhanced Physics */}
-      <div className="relative w-full aspect-video overflow-hidden rounded-xl bg-zinc-900 border border-zinc-800/50 isolate">
+      {/* Preview image (click target, hidden from keyboard and screen readers) */}
+      <div
+        className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-zinc-900 ring-1 ${
+          isDark ? "ring-white/10" : "ring-black/[0.06]"
+        }`}
+      >
         <a
-          href={project.link}
+          href={primaryHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="block w-full h-full"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="relative block h-full w-full"
         >
           <Image
             src={project.image}
+            alt={`${project.title} preview`}
             fill
-            loading="eager"
-            // Using a custom cubic-bezier for a softer, more premium scaling effect
-            className="object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-            alt={`Screenshot of ${project.title}`}
+            sizes={IMAGE_SIZES}
+            loading="lazy"
+            decoding="async"
+            style={
+              project.imagePosition
+                ? { objectPosition: project.imagePosition }
+                : undefined
+            }
+            className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:motion-safe:group-hover:scale-[1.03]"
           />
-          {/* Extremely subtle glare overlay on hover */}
-          <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-[0.03] transition-opacity duration-700 pointer-events-none" />
         </a>
       </div>
 
-      <div className="mt-5 flex flex-col items-start w-full">
+      <div className="flex flex-1 flex-col pt-5">
         <a
-          href={project.link}
+          href={primaryHref}
           target="_blank"
           rel="noopener noreferrer"
-          className={`flex items-start gap-1.5 text-lg font-medium transition-colors ${
-            theme === "dark"
-              ? "text-gray-200 hover:text-white"
+          className={`flex items-start justify-between gap-3 rounded-md text-base font-medium leading-snug transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[17px] ${focusOutline} ${
+            isDark
+              ? "text-gray-100 hover:text-white"
               : "text-gray-900 hover:text-black"
           }`}
         >
-          <span className="leading-snug">{project.title}</span>
-          <motion.span
-            className="mt-1 opacity-60 group-hover:opacity-100 group-hover:text-current transition-opacity"
-            initial={{ x: 0, y: 0 }}
-            whileHover={{ x: 3, y: -3 }}
-            transition={{ type: "spring", stiffness: 400, damping: 10 }}
+          <span>{project.title}</span>
+          <span
+            aria-hidden="true"
+            className={`mt-0.5 shrink-0 opacity-60 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:motion-safe:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:motion-safe:group-hover:-translate-y-0.5 ${
+              isDark ? "text-gray-300" : "text-gray-700"
+            }`}
           >
-            <ArrowUpRight className="w-4 h-4" />
-          </motion.span>
+            <ArrowUpRight className="h-4 w-4" />
+          </span>
         </a>
 
-        <div className="mt-2.5 w-full">
-          <p
-            ref={textRef}
-            className={`text-sm leading-relaxed ${
-              theme === "dark" ? "text-gray-400" : "text-gray-600"
-            } ${!isExpanded ? "line-clamp-2" : ""}`}
-          >
-            {project.description}
-          </p>
+        <p
+          className={`mt-2.5 text-sm leading-relaxed ${
+            isDark ? "text-gray-400" : "text-gray-600"
+          }`}
+        >
+          {project.description}
+        </p>
 
-          {isOverflowing && (
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className={`flex items-center gap-1 mt-2 text-xs font-medium hover:opacity-80 transition-opacity ${
-                theme === "dark"
-                  ? "text-gray-500 hover:text-gray-300"
-                  : "text-gray-500 hover:text-gray-800"
+        <ul
+          className="mt-4 flex flex-wrap gap-1.5"
+          aria-label={`Tags for ${project.title}`}
+        >
+          {project.tags.map((tag) => (
+            <li
+              key={tag}
+              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] leading-relaxed ${
+                isDark
+                  ? "border-white/[0.08] bg-white/[0.05] text-gray-300"
+                  : "border-black/[0.07] bg-black/[0.035] text-gray-600"
               }`}
             >
-              {isExpanded ? "Show less" : "Read more"}
-              <motion.div
-                animate={{ rotate: isExpanded ? 180 : 0 }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
+              {tag}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-auto pt-4">
+          <div
+            className={`flex items-center gap-5 border-t pt-3.5 text-xs font-medium ${
+              isDark ? "border-white/[0.08]" : "border-black/[0.08]"
+            }`}
+          >
+            {project.links.repo && (
+              <a
+                href={project.links.repo}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title} source code on GitHub (opens in a new tab)`}
+                className={`inline-flex items-center gap-1.5 rounded-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusOutline} ${
+                  isDark
+                    ? "text-gray-400 hover:text-white"
+                    : "text-gray-600 hover:text-black"
+                }`}
               >
-                <ChevronDown className="w-3 h-3" />
-              </motion.div>
-            </button>
-          )}
+                <SiGithub className="h-3.5 w-3.5" aria-hidden="true" />
+                GitHub
+              </a>
+            )}
+            {project.links.live && (
+              <a
+                href={project.links.live}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title} live site (opens in a new tab)`}
+                className={`inline-flex items-center gap-1 rounded-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusOutline} ${
+                  isDark
+                    ? "text-gray-400 hover:text-white"
+                    : "text-gray-600 hover:text-black"
+                }`}
+              >
+                Live
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 };
 
 const CraftsKJ = () => {
   const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   return (
-    <section
-      id="disable-selection"
-      className={`min-h-screen py-10 px-4 sm:px-6 md:px-8 transition-colors duration-300 ${
-        theme === "dark" ? "bg-black" : "bg-white"
-      }`}
-    >
-      <div className="max-w-2xl mx-auto">
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mb-12"
-        >
-          <h1
-            className={`text-2xl sm:text-3xl font-sans tracking-tight ${
-              theme === "dark" ? "text-gray-100" : "text-gray-900"
-            }`}
+    <MotionConfig reducedMotion="user">
+      <section
+        id="disable-selection"
+        className={`min-h-screen py-10 px-4 transition-colors duration-300 sm:px-6 md:px-8 ${
+          isDark ? "bg-black" : "bg-white"
+        }`}
+      >
+        <div className="mx-auto max-w-4xl">
+          {/* Header Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
           >
-            Recent Builds
-          </h1>
-          <p
-            className={`mt-2 text-base ${
-              theme === "dark" ? "text-gray-400" : "text-gray-600"
-            }`}
-          >
-            A selection of my recent work and technical experiments.
-          </p>
-        </motion.div>
-
-        {/* Main Projects Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-12">
-          {mainProjects.map((project, index) => (
-            <ProjectCard
-              key={project.title}
-              project={project}
-              theme={theme}
-              index={index}
-            />
-          ))}
-        </div>
-
-        {/* Other Projects / Ledger Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.6 }}
-          className="pt-12  border-gray-200 dark:border-gray-800/50"
-        >
-          <div className="flex items-center justify-between mb-8  border-gray-100 dark:border-white/5">
-            <h2
-              className={`text-2xl sm:text-3xl ${
-                theme === "dark" ? "text-gray-200" : "text-gray-900"
+            <h1
+              className={`font-sans text-2xl tracking-tight sm:text-3xl ${
+                isDark ? "text-gray-100" : "text-gray-900"
               }`}
             >
-              Experiments & Infrastructure
-            </h2>
-            <a
-              href="https://github.com/KrishCodesw"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/5 transition-colors ${
-                theme === "dark"
-                  ? "text-gray-400 hover:text-white"
-                  : "text-gray-600 hover:text-black"
+              Recent Builds
+            </h1>
+            <p
+              className={`mt-2 text-base ${
+                isDark ? "text-gray-400" : "text-gray-600"
               }`}
             >
-              <SiGithub className="w-5 h-5" />
-            </a>
+              A selection of my recent work and technical experiments.
+            </p>
+          </motion.div>
+
+          {/* Projects Grid */}
+          <div className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12">
+            {projects.map((project, index) => (
+              <ProjectCard
+                key={project.title}
+                project={project}
+                theme={theme}
+                index={index}
+              />
+            ))}
           </div>
 
-          <ul className="flex flex-col">
-            {otherProjects.map((item, index) => (
-              <motion.li
-                key={index}
-                initial={{ opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                className={`group flex items-start py-4 sm:py-5 border-b border-dashed ${
-                  theme === "dark"
-                    ? "border-white/10 text-gray-400 hover:text-gray-200"
-                    : "border-black/10 text-gray-600 hover:text-gray-900"
-                } transition-colors`}
+          {/* Other Projects / Ledger Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.6 }}
+            className={`mt-16 border-t pt-12 ${
+              isDark ? "border-white/10" : "border-black/10"
+            }`}
+          >
+            <div className="mb-8 flex items-center justify-between gap-4">
+              <h2
+                className={`text-2xl tracking-tight sm:text-3xl ${
+                  isDark ? "text-gray-200" : "text-gray-900"
+                }`}
               >
-                <span
-                  className={`mr-4 sm:mr-6 mt-[2px] font-mono text-xs opacity-40 group-hover:opacity-100 transition-opacity ${
-                    theme === "dark" ? "text-white" : "text-black"
+                Experiments & Infrastructure
+              </h2>
+              <a
+                href="https://github.com/KrishCodesw"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Krish's GitHub profile (opens in a new tab)"
+                className={`shrink-0 rounded-full p-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  isDark
+                    ? "text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-gray-300"
+                    : "text-gray-600 hover:bg-black/5 hover:text-black focus-visible:outline-gray-700"
+                }`}
+              >
+                <SiGithub className="h-5 w-5" aria-hidden="true" />
+              </a>
+            </div>
+
+            <ul className="flex flex-col">
+              {otherProjects.map((item, index) => (
+                <motion.li
+                  key={index}
+                  initial={{ opacity: 0, x: -10 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  className={`group flex items-start border-b border-dashed py-4 transition-colors sm:py-5 ${
+                    isDark
+                      ? "border-white/10 text-gray-400 hover:text-gray-200"
+                      : "border-black/10 text-gray-600 hover:text-gray-900"
                   }`}
                 >
-                  {(index + 1).toString().padStart(2, "0")}
-                </span>
-                <span className="text-sm sm:text-base leading-relaxed">
-                  {item}
-                </span>
-              </motion.li>
-            ))}
-          </ul>
-        </motion.div>
-      </div>
-    </section>
+                  <span
+                    className={`mr-4 mt-[2px] font-mono text-xs opacity-40 transition-opacity group-hover:opacity-100 sm:mr-6 ${
+                      isDark ? "text-white" : "text-black"
+                    }`}
+                  >
+                    {(index + 1).toString().padStart(2, "0")}
+                  </span>
+                  <span className="text-sm leading-relaxed sm:text-base">
+                    {item}
+                  </span>
+                </motion.li>
+              ))}
+            </ul>
+          </motion.div>
+        </div>
+      </section>
+    </MotionConfig>
   );
 };
 
